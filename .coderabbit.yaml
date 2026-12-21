@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json
+# CodeRabbit 설정. 규칙 근거는 README.md, docs/conventions/* 문서.
+language: "ko-KR"
+tone_instructions: "간결하고 근거 중심으로 리뷰한다. 변경된 범위에 집중하고 임의의 리팩토링은 권하지 않는다. 컨벤션 위반은 README.md 또는 docs/conventions 문서를 근거로 지적한다."
+
+reviews:
+  profile: "chill"
+  high_level_summary: false  # PR 본문에 요약 섹션을 추가하지 않는다
+  changed_files_summary: true
+  review_status: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "develop"
+  path_filters:
+    - "!**/build/**"
+    - "!**/.gradle/**"
+    - "!gradle/wrapper/**"
+  path_instructions:
+    - path: "domain/**/*.kt"
+      instructions: |
+        README.md 모듈 표 기준:
+        - domain 모듈은 프레임워크 중립이다. Spring Data, MongoDB, Redis, BSON, Jackson 의존성을 추가하지 않는다.
+        - 도메인 엔티티·규칙·에러 코드만 둔다. 영속화 세부(어노테이션, 인덱스, DBRef)는 infrastructure의 Document/매퍼에만 둔다.
+        - 외부로 응답하는 DTO가 도메인 엔티티를 그대로 감싸 반환하지 않는지 확인한다. 특히 User 엔티티(password, email, studentId, phoneNumber 포함)가 공개 엔드포인트 응답 경로에 그대로 노출되지 않는지 본다.
+    - path: "application/**/*.kt"
+      instructions: |
+        유스케이스/아웃바운드 포트 레이어:
+        - Repository 계약은 application의 포트(out)로 두고, 구현은 infrastructure에 둔다.
+        - 공개(비인증) 엔드포인트로 나가는 응답 DTO는 도메인 엔티티를 직접 노출하지 말고 Payload/Public 계열 DTO로 변환해서 반환한다. 특히 User를 참조하는 엔티티(Project.author, Application.user 등)의 author/user 필드가 PublicUserResponse 또는 그에 준하는 축소된 DTO로 변환되는지 확인한다.
+        - 아웃박스를 쓰는 흐름(SMS/메일)은 상태 배리어(barrier)를 건너뛰지 않는지, 중복 발송 가능성이 없는지 본다.
+    - path: "infrastructure/**/*.kt"
+      instructions: |
+        Mongo/Redis 어댑터, S3, 메일, SMS, JWT 구현체:
+        - Mongo 집계(Aggregation)에서 공개 조회는 필요한 필드만 project하거나, 매핑 단계에서 민감 필드(password 등)를 반드시 제거하는지 확인한다.
+        - RecruitPii 암호화·블라인드 인덱스 규칙(README.md "Recruitment personal data" 절)을 우회하지 않는지 본다.
+    - path: "presentation/**/*.kt"
+      instructions: |
+        컨트롤러·예외 변환 레이어:
+        - `SecurityConfig`의 공개 GET/POST 엔드포인트 목록에 새로 추가되는 경로가 있다면, 해당 컨트롤러가 반환하는 응답에 인증이 필요한 정보(User 엔티티 전체, 비밀번호 해시 등)가 섞여 있지 않은지 반드시 확인한다.
+        - `@IsMember`/`@IsAdmin` 가드가 붙어야 할 쓰기 작업에 빠져 있지 않은지 본다.
+    - path: "bootstrap/**/*.kt"
+      instructions: |
+        Spring Boot 조립 루트: 설정 프로퍼티·스케줄링 변경이 다른 모듈의 암묵적 가정(아웃박스 barrier, PII 마이그레이션 플래그 등)을 깨지 않는지 확인한다.
+
+chat:
+  auto_reply: true
