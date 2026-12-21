@@ -3,7 +3,6 @@ package com.github.kmu_wink.wink_official_page.domain.user
 import com.github.kmu_wink.wink_official_page.application.port.out.PageQuery
 import com.github.kmu_wink.wink_official_page.application.port.out.PageResult
 import com.github.kmu_wink.wink_official_page.application.port.out.UserDirectoryQueryPort
-import com.github.kmu_wink.wink_official_page.domain.user.dto.response.PublicSocialResponse
 import com.github.kmu_wink.wink_official_page.domain.user.dto.response.PublicUserResponse
 import com.github.kmu_wink.wink_official_page.domain.user.schema.User
 import com.github.kmu_wink.wink_official_page.infrastructure.persistence.UserDocument
@@ -34,7 +33,7 @@ class UserDirectoryQueryAdapter(
 
         return mongoTemplate.aggregate(aggregation, UserDocument::class.java, UserDocument::class.java)
             .mappedResults
-            .map { it.toDomain().toPublicResponse() }
+            .map { PublicUserResponse.from(it.toDomain()) }
     }
 
     override fun findAdminUsers(query: String, pageQuery: PageQuery): PageResult<User> {
@@ -77,16 +76,6 @@ class UserDirectoryQueryAdapter(
             Criteria.where("studentId").regex(escapedQuery, "i"),
             Criteria.where("email").regex(escapedQuery, "i"),
             Criteria.where("phoneNumber").regex(escapedQuery, "i"),
-        )
-
-    private fun User.toPublicResponse(): PublicUserResponse =
-        PublicUserResponse(
-            id = id,
-            name = name,
-            avatar = avatar,
-            description = description,
-            social = social?.let { PublicSocialResponse(it.github, it.instagram, it.blog) },
-            role = role?.name,
         )
 
     companion object {

@@ -18,7 +18,7 @@ class ProjectService(
     fun getProjects(page: Int, query: String): GetProjectsPageableResponse {
         val pageQuery = PageQuery(page, 15, listOf(PageQuery.Sort("createdAt", PageQuery.Direction.DESC)))
         val projects = projectRepository.findAllSearch(query.toSafeRegex(), pageQuery)
-        return GetProjectsPageableResponse(projects)
+        return GetProjectsPageableResponse.from(projects)
     }
 
     fun createProject(user: User, dto: CreateProjectRequest): GetProjectResponse {
